@@ -262,6 +262,21 @@ _ProwlarrSearchResult = TypeAdapter(
 )
 
 
+def _search_query(book: Audiobook | ManualBookRequest) -> str:
+    """Free-text query for the indexers.
+
+    Indexers match against the whole torrent title, so "title author" is much more
+    precise than the title alone (it rejects other books in the same series) while
+    still matching uploads that omit the author.
+    """
+    title = (book.title or "").strip()
+    authors = getattr(book, "authors", None) or []
+    author = authors[0].strip() if authors else ""
+    if not author:
+        return title
+    return f"{title} {author}".strip()
+
+
 async def query_prowlarr(
     session: Session,
     client_session: ClientSession,
@@ -270,7 +285,7 @@ async def query_prowlarr(
     force_refresh: bool = False,
     only_return_if_cached: bool = False,
 ) -> list[ProwlarrSource] | None:
-    query = book.title
+    query = _search_query(book)
 
     base_url = prowlarr_config.get_base_url(session)
     api_key = prowlarr_config.get_api_key(session)
