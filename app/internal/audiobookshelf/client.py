@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import difflib
 import posixpath
 import re
 from datetime import UTC, datetime
@@ -279,12 +280,49 @@ async def abs_book_exists(
         if not title:
             logger.debug("ABS: search result missing title", item=it)
             continue
+        if not _titles_match(_normalize(title), norm_title):
+            continue
         authors = it.media.metadata.authors
-        if _normalize(title) == norm_title and (
-            not norm_authors or any(_normalize(a.name) in norm_authors for a in authors)
+        if not norm_authors or not authors:
+            return True
+        if any(_normalize(a.name) in norm_authors for a in authors):
+            return True
+        # Audiobookshelf often stores "Author Name" plus extra contributors;
+        # accept when the requested author is a substring of one of them.
+        if any(
+            any(
+                name in _normalize(a.name) or _normalize(a.name) in name
+                for name in norm_authors
+            )
+            for a in authors
         ):
             return True
     return False
+
+
+def _titles_match(candidate: str, requested: str) -> bool:
+    """Tolerant title comparison.
+
+    Audiobookshelf keeps whatever the release was called, so a book requested as
+    "Catching Fire" is filed as "Catching Fire - The Hunger Games Series, Book 2".
+    Exact equality therefore misses almost everything; accept a word-boundary
+    prefix and near-identical titles as well.
+    """
+    if not candidate or not requested:
+        return False
+    if candidate == requested:
+        return True
+
+    short, long = (
+        (candidate, requested)
+        if len(candidate) <= len(requested)
+        else (requested, candidate)
+    )
+    if long.startswith(short):
+        remainder = long[len(short) :]
+        return remainder != "" and not remainder[0].isalnum()
+
+    return difflib.SequenceMatcher(None, candidate, requested).ratio() >= 0.85
 
 
 async def abs_mark_downloaded_flags(
