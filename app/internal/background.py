@@ -38,7 +38,7 @@ LIBRARY_SYNC_SECONDS = 120
 LIBRARY_RECHECK_MINUTES = 5
 """Don't ask Audiobookshelf about the same book more often than this."""
 
-LIBRARY_BATCH_SIZE = 15
+LIBRARY_BATCH_SIZE = 5
 """Books checked per tick, to stay polite to Audiobookshelf."""
 
 
