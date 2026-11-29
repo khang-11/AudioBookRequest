@@ -97,6 +97,18 @@
                                     {% if book.subtitle %}
                                         <span class="font-semibold line-clamp-4" title="{{ book.subtitle }}">{{ book.subtitle }}</span>
                                     {% endif %}
+                                    {% if book.download_hash and not book.fulfilled %}
+                                        {% set pct = ((book.download_progress or 0) * 100) | round(0, "floor") | int %}
+                                        <div class="mt-1 flex items-center gap-2 text-xs opacity-70">
+                                            <span>
+                                                {% if book.download_state == "downloading" %}downloading{% elif book.download_state == "complete" %}waiting for library scan{% elif book.download_state == "error" %}download failed{% else %}queued{% endif %}
+                                            </span>
+                                            <progress class="progress progress-info h-1.5 w-24"
+                                                      value="{{ pct }}"
+                                                      max="100"></progress>
+                                            <span>{{ pct }}%</span>
+                                        </div>
+                                    {% endif %}
                                     {% if book.admin_note %}
                                         <div class="mt-1 text-xs font-normal text-warning whitespace-pre-line">
                                             Note: {{ book.admin_note }}
