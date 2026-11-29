@@ -33,6 +33,7 @@ from app.internal.models import (
     EventEnum,
     GroupEnum,
     ManualBookRequest,
+    ProwlarrSource,
 )
 from app.internal.notifications import (
     send_all_manual_notifications,
@@ -494,12 +495,32 @@ async def download_book(
             status_code=400,
             detail="Sources require the Prowlarr download backend",
         )
+    # start_download() derives the torrent info hash (and therefore the download
+    # progress tracking) from the source object, so hand it the cached source
+    # that matches the guid/indexer the caller picked. Without this, requests made
+    # through the API were recorded with no hash and never showed progress.
+    prowlarr_source: ProwlarrSource | None = None
+    try:
+        cached = await query_sources(
+            asin_or_uuid=asin_or_uuid,
+            session=session,
+            client_session=client_session,
+            only_return_if_cached=True,
+        )
+        for source in cached.sources or []:
+            if source.guid == body.guid and source.indexer_id == body.indexer_id:
+                prowlarr_source = source
+                break
+    except Exception as e:
+        logger.debug("Could not resolve cached source for download", error=str(e))
+
     try:
         await start_download(
             session=session,
             client_session=client_session,
             guid=body.guid,
             indexer_id=body.indexer_id,
+            prowlarr_source=prowlarr_source,
             asin_or_uuid=asin_or_uuid,
         )
     except DownloadFailed as e:

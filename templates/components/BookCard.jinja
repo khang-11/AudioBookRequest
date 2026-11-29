@@ -69,6 +69,20 @@
             {{ book.title }}
         </div>
     {% endif %}
+    {% if book.download_state in ("queued", "downloading") or (book.download_hash and not book.fulfilled) %}
+        {% set pct = ((book.download_progress or 0) * 100) | round(0, "floor") | int %}
+        <div class="w-full pt-1">
+            <div class="flex items-center justify-between text-xs opacity-70">
+                <span>
+                    {% if book.download_state == "downloading" %}downloading{% elif book.download_state == "complete" %}waiting for library scan{% elif book.download_state == "error" %}download failed{% else %}queued{% endif %}
+                </span>
+                <span>{{ pct }}%</span>
+            </div>
+            <progress class="progress progress-info w-full h-1.5"
+                      value="{{ pct }}"
+                      max="100"></progress>
+        </div>
+    {% endif %}
     {% if book.subtitle %}
         <div class="opacity-60 font-semibold text-xs line-clamp-1"
              title="{{ book.subtitle }}">
