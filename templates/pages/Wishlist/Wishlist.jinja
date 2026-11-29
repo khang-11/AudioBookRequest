@@ -103,9 +103,7 @@
                                             <span>
                                                 {% if book.download_state == "downloading" %}downloading{% elif book.download_state == "complete" %}waiting for library scan{% elif book.download_state == "error" %}download failed{% else %}queued{% endif %}
                                             </span>
-                                            <progress class="progress progress-info h-1.5 w-24"
-                                                      value="{{ pct }}"
-                                                      max="100"></progress>
+                                            <progress class="progress progress-info h-1.5 w-24" value="{{ pct }}" max="100"></progress>
                                             <span>{{ pct }}%</span>
                                         </div>
                                     {% endif %}
