@@ -53,6 +53,28 @@ class ApplicationSettings(BaseModel):
         return None
 
 
+class DownloadClientSettings(BaseModel):
+    """Optional download client, used to report real download progress.
+
+    Configure with e.g.
+      ABR_DOWNLOAD_CLIENT__TYPE=transmission
+      ABR_DOWNLOAD_CLIENT__URL=http://transmission:9091
+      ABR_DOWNLOAD_CLIENT__USERNAME=admin
+      ABR_DOWNLOAD_CLIENT__PASSWORD=...
+    """
+
+    type: str = "disabled"
+    """disabled | transmission"""
+
+    url: str = ""
+    username: str = ""
+    password: str = ""
+
+    @property
+    def is_enabled(self) -> bool:
+        return self.type not in ("", "disabled") and bool(self.url)
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(  # pyright: ignore[reportUnannotatedClassAttribute]
         env_prefix="ABR_",
@@ -63,6 +85,7 @@ class Settings(BaseSettings):
 
     db: DBSettings = DBSettings()
     app: ApplicationSettings = ApplicationSettings()
+    download_client: DownloadClientSettings = DownloadClientSettings()
 
     def get_sqlite_path(self):
         if self.db.sqlite_path.startswith("/"):

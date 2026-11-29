@@ -81,6 +81,22 @@ class Audiobook(BaseSQLModel, table=True):
     )
     admin_note: str | None = Field(default=None, sa_column=Column(Text))
     fulfilled: bool = False
+    """True once the book is actually in the Audiobookshelf library."""
+
+    download_hash: str | None = Field(default=None, index=True)
+    """Torrent info hash of the grabbed release, used to poll the download client."""
+
+    download_state: str | None = None
+    """queued | downloading | complete | error (None when untracked)."""
+
+    download_progress: float | None = None
+    """0.0 - 1.0 as reported by the download client."""
+
+    download_updated_at: datetime | None = None
+    """Last time the download client was consulted."""
+
+    library_checked_at: datetime | None = None
+    """Last time Audiobookshelf was asked whether the book exists."""
 
     @computed_field
     @property

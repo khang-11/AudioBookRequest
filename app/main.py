@@ -1,8 +1,10 @@
 import json
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 from typing import cast
 from urllib.parse import quote_plus, urlencode
 
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from fastapi import FastAPI, HTTPException, Request, Response, status
 from fastapi.middleware import Middleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -18,6 +20,12 @@ from app.internal.auth.oidc_config import InvalidOIDCConfiguration
 from app.internal.auth.session_middleware import (
     DynamicSessionMiddleware,
     middleware_linker,
+)
+from app.internal.background import (
+    DOWNLOAD_SYNC_SECONDS,
+    LIBRARY_SYNC_SECONDS,
+    sync_downloads,
+    sync_library,
 )
 from app.internal.env_settings import Settings
 from app.internal.models import User
@@ -39,7 +47,26 @@ with next(get_session()) as session:
     clear_old_book_caches(session)
 
 
+@asynccontextmanager
+async def background_sync_lifespan(_: FastAPI) -> AsyncIterator[None]:
+    """Keeps download progress and library availability in the DB, on a timer."""
+    scheduler = AsyncIOScheduler()
+    scheduler.add_job(sync_downloads, "interval", seconds=DOWNLOAD_SYNC_SECONDS)
+    scheduler.add_job(sync_library, "interval", seconds=LIBRARY_SYNC_SECONDS)
+    scheduler.start()
+    logger.info(
+        "Started background sync",
+        download_sync_seconds=DOWNLOAD_SYNC_SECONDS,
+        library_sync_seconds=LIBRARY_SYNC_SECONDS,
+    )
+    try:
+        yield
+    finally:
+        scheduler.shutdown()
+
+
 app = FastAPI(
+    lifespan=background_sync_lifespan,
     title="AudioBookRequest",
     debug=Settings().app.debug,
     openapi_url="/openapi.json" if Settings().app.openapi_enabled else None,

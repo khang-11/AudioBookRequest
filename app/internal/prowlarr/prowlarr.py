@@ -3,7 +3,7 @@ import json
 import posixpath
 import time
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Literal, cast
 from urllib.parse import parse_qs, urlencode, urlparse
 
@@ -13,6 +13,7 @@ from pydantic import BaseModel, TypeAdapter
 from sqlmodel import Session, select
 from torf import BdecodeError, MetainfoError, ReadError, Torrent
 
+from app.internal.env_settings import Settings
 from app.internal.indexers.abstract import SessionContainer
 from app.internal.models import (
     Audiobook,
@@ -168,6 +169,7 @@ async def start_download(
 
         # Find additional metadata/replacements to pass along notifications
         additional_replacements: dict[str, str] = {}
+        info_hash: str | None = None
         if (
             prowlarr_source
             and prowlarr_source.download_url
@@ -205,8 +207,20 @@ async def start_download(
             same_books = session.exec(
                 select(Audiobook).where(Audiobook.asin == asin_or_uuid)
             ).all()
+
+            # Only claim the book is available when nothing can verify it later.
+            # With a download client configured, `fulfilled` is left to the
+            # background sync, which sets it once Audiobookshelf actually has the
+            # book - so "downloaded" means downloaded, not "torrent grabbed".
+            track_download = Settings().download_client.is_enabled
+
             for b in same_books:
-                b.fulfilled = True
+                b.download_hash = info_hash
+                b.download_state = "queued" if track_download else None
+                b.download_progress = 0.0 if track_download else None
+                b.download_updated_at = datetime.now(UTC) if track_download else None
+                if not track_download:
+                    b.fulfilled = True
                 session.add(b)
             session.commit()
 
