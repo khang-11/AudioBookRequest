@@ -265,16 +265,13 @@ _ProwlarrSearchResult = TypeAdapter(
 def _search_query(book: Audiobook | ManualBookRequest) -> str:
     """Free-text query for the indexers.
 
-    Indexers match against the whole torrent title, so "title author" is much more
-    precise than the title alone (it rejects other books in the same series) while
-    still matching uploads that omit the author.
+    Title only. Pairing it with the author looked like an improvement but indexers
+    AND their terms: Jackett queries AudioBookBay in title-only mode, so
+    "A Fabulous Debt <author>" returned nothing whenever the upload's title omits
+    the author - which is most of them. Do not re-add the author without a
+    title-only fallback when the combined query comes back empty.
     """
-    title = (book.title or "").strip()
-    authors = cast("list[str]", getattr(book, "authors", None) or [])
-    author = authors[0].strip() if authors else ""
-    if not author:
-        return title
-    return f"{title} {author}".strip()
+    return (book.title or "").strip()
 
 
 async def query_prowlarr(
