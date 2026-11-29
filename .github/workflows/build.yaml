@@ -84,7 +84,9 @@ jobs:
 
   build:
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'release'
+    # fork: upstream's Docker Hub push only runs in the upstream repo, which holds
+    # the DOCKER_HUB_* secrets. Forks publish to ghcr with build-ghcr.yml instead.
+    if: github.repository == 'markbeep/AudioBookRequest' && (github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'release')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

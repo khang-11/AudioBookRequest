@@ -15,6 +15,7 @@ is in Audiobookshelf", and to follow a download's progress:
 """
 
 import sqlalchemy as sa
+from sqlmodel import UTCDateTime
 
 from alembic import op
 
@@ -28,11 +29,14 @@ def upgrade() -> None:
     op.add_column("audiobook", sa.Column("download_hash", sa.String(), nullable=True))
     op.add_column("audiobook", sa.Column("download_state", sa.String(), nullable=True))
     op.add_column("audiobook", sa.Column("download_progress", sa.Float(), nullable=True))
+    # SQLModel maps a plain `datetime` annotation to its own UTCDateTime, so the
+    # migration must use the same type or `alembic check` sees a pending change
+    # (Postgres only - SQLite compares loosely).
     op.add_column(
-        "audiobook", sa.Column("download_updated_at", sa.DateTime(), nullable=True)
+        "audiobook", sa.Column("download_updated_at", UTCDateTime(), nullable=True)
     )
     op.add_column(
-        "audiobook", sa.Column("library_checked_at", sa.DateTime(), nullable=True)
+        "audiobook", sa.Column("library_checked_at", UTCDateTime(), nullable=True)
     )
     op.create_index(
         "ix_audiobook_download_hash", "audiobook", ["download_hash"], unique=False
