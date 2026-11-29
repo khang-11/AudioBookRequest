@@ -270,7 +270,7 @@ def _search_query(book: Audiobook | ManualBookRequest) -> str:
     still matching uploads that omit the author.
     """
     title = (book.title or "").strip()
-    authors = getattr(book, "authors", None) or []
+    authors = cast("list[str]", getattr(book, "authors", None) or [])
     author = authors[0].strip() if authors else ""
     if not author:
         return title
